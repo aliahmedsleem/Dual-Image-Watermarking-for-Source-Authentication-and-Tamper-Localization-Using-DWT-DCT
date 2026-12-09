@@ -1,0 +1,19 @@
+# Dual Image Watermarking for Source Authentication and Tamper Localization Using DWT–DCT
+
+Waveprint is a standalone FastAPI web application with a responsive English UI and no application login.
+
+## Run on Windows (Python 3.12)
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn app:app --host 127.0.0.1 --port 8000
+```
+
+Open http://127.0.0.1:8000. Embed a source label, download the grayscale PNG, and open it in Verify. Edit a small patch without resizing and verify again.
+
+## Method and scope
+
+Each 16×16 tile undergoes a single-level Haar transform. The DCT of its approximation band carries one repeated issuance-ID bit and one keyed location bit in separate coefficients. Quantization parity encodes each bit. The verifier votes across tiles and looks up the issuance record. It compares low-frequency features with stored features of the issued PNG, using local-bit mismatches to increase sensitivity. Red tiles indicate suspected edits.
+
+Keep records.sqlite3 to preserve the local key and issuance records. The label is supplied by the operator and does not establish an organization's legal identity. This first version targets same-size grayscale images. Color-only edits, severe compression, geometric transforms and small edits can be missed or produce false positives. Empirical compression robustness and localization accuracy require dataset evaluation.
