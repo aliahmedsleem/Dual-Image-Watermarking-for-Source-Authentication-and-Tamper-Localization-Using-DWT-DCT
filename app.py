@@ -1,3 +1,4 @@
+import csv
 import base64
 import io
 import os
@@ -11,6 +12,7 @@ from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 from PIL import Image, ImageDraw, UnidentifiedImageError
 
+from experiments import chroma, scores, variants
 from engine import analyze, differences, embed, features, recover
 
 ROOT = Path(__file__).resolve().parent
@@ -23,6 +25,7 @@ def connect():
     db.execute("CREATE TABLE IF NOT EXISTS records (id BLOB PRIMARY KEY, issuer TEXT, width INT, height INT, reference BLOB)")
     db.execute("CREATE TABLE IF NOT EXISTS settings (name TEXT PRIMARY KEY, value BLOB)")
     db.execute("INSERT OR IGNORE INTO settings VALUES ('key', ?)", (secrets.token_bytes(32),))
+    db.execute("CREATE TABLE IF NOT EXISTS chroma_refs (id BLOB PRIMARY KEY, ref BLOB NOT NULL)")
     db.commit()
     return db
 
@@ -78,28 +81,80 @@ def issue(file: UploadFile = File(), issuer: str = Form(min_length=1, max_length
             raise HTTPException(422, "This image cannot carry a readable mark. Try another image.")
         db.execute("INSERT INTO records VALUES (?, ?, ?, ?, ?)",
                    (identifier, issuer.strip(), *image.size, features(coefficients).tobytes()))
+        db.execute("INSERT INTO chroma_refs VALUES (?, ?)", (identifier, chroma(marked).tobytes()))
     return Response(png(marked), media_type="image/png")
 
 
 @app.post("/api/verify")
 def verify(file: UploadFile = File()):
     image = read_image(file)
+    result = inspect_image(image)
+    if result is None:
+        return {"matched": False}
+    identifier, issuer, labels, has_color = result
+    return {"matched": True, "issuer": issuer, "flagged": int(np.count_nonzero(labels)),
+            "color_checked": has_color, "overlay": encoded(annotate(image, labels))}
+
+
+def inspect_image(image):
     coefficients = analyze(image.convert("L"))[1]
     identifier = recover(coefficients)
     with connect() as db:
         record = db.execute("SELECT issuer,width,height,reference FROM records WHERE id=?", (identifier,)).fetchone()
         if not record or tuple(record[1:3]) != image.size:
-            return {"matched": False}
+            return None
+        color = db.execute("SELECT ref FROM chroma_refs WHERE id=?", (identifier,)).fetchone()
         key = db.execute("SELECT value FROM settings WHERE name='key'").fetchone()[0]
     reference = np.frombuffer(record[3], dtype="float32").reshape(*coefficients.shape[:2], 3, 3)
     mask = differences(coefficients, reference, identifier, key)
+    labels = mask.astype(np.uint8)
+    if color:
+        current = chroma(image)
+        stored = np.frombuffer(color[0], dtype="float32").reshape(current.shape)
+        labels += 2 * (np.abs(current - stored).max(axis=-1) > 12).astype(np.uint8)
+    return identifier, record[0], labels, bool(color)
+
+
+def annotate(image, labels):
     overlay = image.convert("RGB")
     draw = ImageDraw.Draw(overlay, "RGBA")
-    for row, col in np.argwhere(mask):
+    colors = [(0, 0, 0), (235, 65, 50), (25, 115, 245), (163, 45, 193)]
+    for row, col in np.argwhere(labels):
         x, y = int(col * 16), int(row * 16)
-        draw.rectangle((x, y, x + 15, y + 15), fill=(222, 53, 50, 110))
-    return {"matched": True, "issuer": record[0], "flagged": int(mask.sum()),
-            "overlay": base64.b64encode(png(overlay)).decode()}
+        draw.rectangle((x, y, x + 15, y + 15), fill=(*colors[labels[row, col]], 150))
+    return overlay
+
+
+def encoded(image):
+    return base64.b64encode(png(image)).decode()
+
+
+@app.post("/api/lab")
+def lab(file: UploadFile = File(), x: int = Form(64, ge=0), y: int = Form(64, ge=0),
+        size: int = Form(32, ge=1, le=512), quality: int = Form(75, ge=1, le=100)):
+    image = read_image(file)
+    if x >= image.width or y >= image.height:
+        raise HTTPException(422, "Choose coordinates inside the image.")
+    baseline = inspect_image(image)
+    if baseline is None or baseline[2].any():
+        raise HTTPException(422, "Upload an unmodified watermarked PNG issued on this installation.")
+    rows, previews = [], []
+    for name, variant, truth, compression in variants(image, x, y, size, quality):
+        result = inspect_image(variant)
+        matched = result is not None and result[0] == baseline[0]
+        metrics = scores(result[2] != 0, truth) if matched else dict.fromkeys(("tp","fp","fn","tn","iou"))
+        row = dict(scenario=name, source_matched=matched, jpeg_quality=compression,
+                   x=x, y=y, size=size, width=image.width, height=image.height,
+                   color_checked=baseline[3], true_blocks=int(truth.sum()), **metrics)
+        rows.append(row)
+        preview = annotate(variant, result[2]) if matched else variant.copy()
+        preview.thumbnail((420, 320))
+        previews.append(encoded(preview))
+    stream = io.StringIO()
+    writer = csv.DictWriter(stream, fieldnames=rows[0].keys())
+    writer.writeheader()
+    writer.writerows(rows)
+    return {"rows": rows, "previews": previews, "csv": stream.getvalue()}
 
 
 app.mount("/", StaticFiles(directory=ROOT / "static", html=True))
