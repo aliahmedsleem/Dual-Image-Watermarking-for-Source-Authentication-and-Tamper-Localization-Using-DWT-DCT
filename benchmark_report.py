@@ -1,5 +1,6 @@
 """Write an offline HTML view of a completed benchmark run."""
 import csv
+from collections import Counter
 from html import escape
 
 
@@ -15,6 +16,45 @@ def table(headers, rows):
         cells = "".join(f"<td>{escape(str(value))}</td>" for value in row)
         body.append(f"<tr>{cells}</tr>")
     return f'<div class="scroll"><table><thead><tr>{headings}</tr></thead><tbody>{"".join(body)}</tbody></table></div>'
+
+
+def trial_set(details):
+    return Counter((r["image"], r["scenario"], r["jpeg_quality"]) for r in details)
+
+
+def comparison(directory, summary, details):
+    expected = trial_set(details)
+    if not expected:
+        return ""
+    previous_runs = sorted(directory.parent.glob("*/summary.csv"),
+                           key=lambda path: path.parent.stat().st_mtime_ns, reverse=True)
+    for path in previous_runs:
+        previous = path.parent
+        if previous == directory:
+            continue
+        try:
+            if trial_set(read_rows(previous, "details.csv")) != expected:
+                continue
+            old = {(r["scenario"], r["jpeg_quality"]): r for r in read_rows(previous, "summary.csv")}
+            rows = []
+            for current in summary:
+                key = current["scenario"], current["jpeg_quality"]
+                prior = old[key]
+                values = []
+                for metric in ("matched", "false_positive_blocks", "micro_iou_matched"):
+                    for run in (prior, current):
+                        value = run[metric]
+                        if value and metric == "micro_iou_matched":
+                            value = f"{float(value):.3f}"
+                        values.append(value or "—")
+                rows.append([key[0], key[1] or "—", *values])
+        except (OSError, KeyError, TypeError, ValueError, csv.Error):
+            continue
+        caption = (f"<p>Previous run: {escape(previous.name)}. Matched by relative filenames, "
+                   "scenarios and JPEG qualities. Each run issues fresh watermarks.</p>")
+        return caption + table(["Scenario", "Quality", "Sources before", "Sources now",
+                                "False positives before", "False positives now", "IoU before", "IoU now"], rows)
+    return "<p>No earlier run with matching filenames, scenarios and JPEG qualities was found.</p>"
 
 
 def write_report(directory):
@@ -50,6 +90,7 @@ header,details{{padding:16px;margin:12px 0}}h1{{margin:4px 0}}h2{{margin:28px 0 
 th{{background:#e2f1e9}}summary{{cursor:pointer;font-weight:650}}details[open] summary{{margin-bottom:12px}}
 </style><main><header>Waveprint<h1>Benchmark results</h1>{len(by_image)} evaluated images · {len(skipped)} skipped · {len(details)} trials</header>
 <h2>Scenario summary</h2><p>Localization metrics cover recovered sources. A dash indicates an unavailable or undefined value.</p>{overview}
+<h2>Run comparison</h2>{comparison(directory, summary, details)}
 <h2>Results by image</h2>{''.join(sections)}{skipped_section}<h2>CSV files</h2>
 <a href="summary.csv">Summary</a><a href="details.csv">Details</a><a href="skipped.csv">Skipped files</a></main></html>"""
     path = directory / "report.html"
