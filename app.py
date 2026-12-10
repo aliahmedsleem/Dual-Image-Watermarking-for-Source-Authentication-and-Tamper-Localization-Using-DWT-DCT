@@ -13,7 +13,7 @@ from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 from PIL import Image, ImageDraw, UnidentifiedImageError
 
-from experiments import chroma, scores, variants
+from experiments import chroma, jpeg, scores, variants
 from engine import analyze, differences, embed, features, recover
 
 ROOT = Path(__file__).resolve().parent
@@ -28,6 +28,7 @@ def connect():
         db.execute("CREATE TABLE IF NOT EXISTS settings (name TEXT PRIMARY KEY, value BLOB)")
         db.execute("INSERT OR IGNORE INTO settings VALUES ('key', ?)", (secrets.token_bytes(32),))
         db.execute("CREATE TABLE IF NOT EXISTS chroma_refs (id BLOB PRIMARY KEY, ref BLOB NOT NULL)")
+        db.execute("CREATE TABLE IF NOT EXISTS jpeg50_refs (id BLOB PRIMARY KEY, ref BLOB NOT NULL)")
         db.commit()
         yield db
 
@@ -83,6 +84,9 @@ def issue(file: UploadFile = File(), issuer: str = Form(min_length=1, max_length
             raise HTTPException(422, "This image cannot carry a readable mark. Try another image.")
         db.execute("INSERT INTO records VALUES (?, ?, ?, ?, ?)",
                    (identifier, issuer.strip(), *image.size, features(coefficients).tobytes()))
+        compressed = jpeg(marked, 50)
+        jpeg_reference = features(analyze(compressed.convert("L"))[1])
+        db.execute("INSERT INTO jpeg50_refs VALUES (?, ?)", (identifier, jpeg_reference.tobytes()))
         db.execute("INSERT INTO chroma_refs VALUES (?, ?)", (identifier, chroma(marked).tobytes()))
     return Response(png(marked), media_type="image/png")
 
@@ -105,9 +109,17 @@ def inspect_image(image):
         record = db.execute("SELECT issuer,width,height,reference FROM records WHERE id=?", (identifier,)).fetchone()
         if not record or tuple(record[1:3]) != image.size:
             return None
+        jpeg_row = db.execute("SELECT ref FROM jpeg50_refs WHERE id=?", (identifier,)).fetchone()
         color = db.execute("SELECT ref FROM chroma_refs WHERE id=?", (identifier,)).fetchone()
         key = db.execute("SELECT value FROM settings WHERE name='key'").fetchone()[0]
     reference = np.frombuffer(record[3], dtype="float32").reshape(*coefficients.shape[:2], 3, 3)
+    if jpeg_row:
+        # Select one reference for the entire image so edits cannot choose their
+        # own best-matching reference tile by tile.
+        compressed = np.frombuffer(jpeg_row[0], dtype="float32").reshape(reference.shape)
+        observed = features(coefficients)
+        if np.abs(observed - compressed).mean() < np.abs(observed - reference).mean():
+            reference = compressed
     mask = differences(coefficients, reference, identifier, key)
     labels = mask.astype(np.uint8)
     if color:
@@ -144,7 +156,7 @@ def lab(file: UploadFile = File(), x: int = Form(64, ge=0), y: int = Form(64, ge
     for name, variant, truth, compression in variants(image, x, y, size, quality):
         result = inspect_image(variant)
         matched = result is not None and result[0] == baseline[0]
-        metrics = scores(result[2] != 0, truth) if matched else dict.fromkeys(("tp","fp","fn","tn","iou"))
+        metrics = scores(result[2] if matched else None, truth)
         row = dict(scenario=name, source_matched=matched, jpeg_quality=compression,
                    x=x, y=y, size=size, width=image.width, height=image.height,
                    color_checked=baseline[3], true_blocks=int(truth.sum()), **metrics)
