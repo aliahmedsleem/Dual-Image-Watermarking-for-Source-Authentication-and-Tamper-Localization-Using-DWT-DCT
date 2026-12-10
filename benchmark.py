@@ -2,6 +2,7 @@
 import argparse
 import csv
 import io
+import os
 import tempfile
 from collections import defaultdict
 from datetime import datetime
@@ -39,7 +40,13 @@ def main():
     args = parser.parse_args()
     if not args.folder.is_dir() or any(q < 1 or q > 100 for q in args.qualities):
         parser.error("Choose an existing folder and JPEG qualities from 1 to 100.")
-    files = sorted(p for p in args.folder.rglob("*") if p.is_file() and p.suffix.lower() in {".png", ".jpg", ".jpeg"})
+    files = []
+    for root, dirs, names in os.walk(args.folder):
+        dirs[:] = [name for name in dirs if name.lower() not in {".venv", "site-packages"}
+                   and not (Path(root, name) / "pyvenv.cfg").is_file()]
+        files.extend(Path(root, name) for name in names
+                     if Path(name).suffix.lower() in {".png", ".jpg", ".jpeg"})
+    files.sort()
     if not files:
         parser.error("No PNG or JPEG files in the selected folder.")
     args.out.mkdir(parents=True, exist_ok=True)
