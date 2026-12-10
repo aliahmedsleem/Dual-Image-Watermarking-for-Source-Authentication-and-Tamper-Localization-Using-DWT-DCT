@@ -39,8 +39,21 @@ def embed(image, identifier, key):
                               ((1, 3), local_bits(key, identifier, shape), 64)]:
         location = (..., *index)
         changed[location] = quantize(coefficients[location], bits, step)
-    delta = idctn(changed - coefficients, axes=(-2, -1), norm="ortho") / 2
-    output = blocks + delta.repeat(2, axis=2).repeat(2, axis=3)
+    # Saturated tiles can lose half the modulation when one side clips.
+    # Measure the surviving coefficients and correct just the two carriers.
+    output = blocks
+    residual = changed - coefficients
+    for attempt in range(3):
+        delta = idctn(residual, axes=(-2, -1), norm="ortho") / 2
+        candidate = output + delta.repeat(2, axis=2).repeat(2, axis=3)
+        output = np.clip(candidate, 0, 255)
+        if attempt == 2 or not np.any(candidate != output):
+            break
+        low = output.reshape(*shape, 8, 2, 8, 2).mean(axis=(3, 5)) * 2
+        actual = dctn(low, axes=(-2, -1), norm="ortho")
+        residual.fill(0)
+        for row, col in ((2, 2), (1, 3)):
+            residual[..., row, col] = changed[..., row, col] - actual[..., row, col]
     pixels = output.transpose(0, 2, 1, 3).reshape(shape[0] * TILE, shape[1] * TILE)
     return np.clip(np.rint(pixels[:image.height, :image.width]), 0, 255).astype("uint8")
 
