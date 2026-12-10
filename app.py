@@ -4,6 +4,7 @@ import io
 import os
 import secrets
 import sqlite3
+from contextlib import closing, contextmanager
 from pathlib import Path
 
 import numpy as np
@@ -20,14 +21,15 @@ DB = ROOT / "records.sqlite3"
 app = FastAPI(title="Waveprint")
 
 
+@contextmanager
 def connect():
-    db = sqlite3.connect(DB)
-    db.execute("CREATE TABLE IF NOT EXISTS records (id BLOB PRIMARY KEY, issuer TEXT, width INT, height INT, reference BLOB)")
-    db.execute("CREATE TABLE IF NOT EXISTS settings (name TEXT PRIMARY KEY, value BLOB)")
-    db.execute("INSERT OR IGNORE INTO settings VALUES ('key', ?)", (secrets.token_bytes(32),))
-    db.execute("CREATE TABLE IF NOT EXISTS chroma_refs (id BLOB PRIMARY KEY, ref BLOB NOT NULL)")
-    db.commit()
-    return db
+    with closing(sqlite3.connect(DB)) as db, db:
+        db.execute("CREATE TABLE IF NOT EXISTS records (id BLOB PRIMARY KEY, issuer TEXT, width INT, height INT, reference BLOB)")
+        db.execute("CREATE TABLE IF NOT EXISTS settings (name TEXT PRIMARY KEY, value BLOB)")
+        db.execute("INSERT OR IGNORE INTO settings VALUES ('key', ?)", (secrets.token_bytes(32),))
+        db.execute("CREATE TABLE IF NOT EXISTS chroma_refs (id BLOB PRIMARY KEY, ref BLOB NOT NULL)")
+        db.commit()
+        yield db
 
 
 def read_image(file):
