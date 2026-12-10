@@ -28,7 +28,7 @@ def evaluate(path, qualities):
                     continue
                 result = app.inspect_image(variant)
                 matched = result is not None and result[0] == baseline[0]
-                metrics = scores(result[2] != 0, truth) if matched else dict.fromkeys(("tp", "fp", "fn", "tn", "iou"))
+                metrics = scores(result[2] if matched else None, truth)
                 yield dict(scenario=name, jpeg_quality=compression, matched=matched, **metrics)
 
 
@@ -54,7 +54,7 @@ def main():
     groups = defaultdict(list)
     with tempfile.TemporaryDirectory() as work, (output / "details.csv").open("w", newline="", encoding="utf-8-sig") as details, (output / "skipped.csv").open("w", newline="", encoding="utf-8-sig") as skipped:
         app.DB = Path(work) / "benchmark.sqlite3"
-        writer = csv.DictWriter(details, fieldnames="image scenario jpeg_quality matched tp fp fn tn iou".split())
+        writer = csv.DictWriter(details, fieldnames="image scenario jpeg_quality matched tp fp fn tn iou fp_brightness fp_color fp_both".split())
         writer.writeheader()
         errors = csv.writer(skipped)
         errors.writerow(["image", "reason"])
