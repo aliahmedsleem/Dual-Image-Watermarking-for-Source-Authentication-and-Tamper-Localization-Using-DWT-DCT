@@ -1,4 +1,5 @@
 """Evaluate source recovery and tile localization on a directory of original images."""
+import hashlib
 import argparse
 import csv
 import io
@@ -17,9 +18,16 @@ from benchmark_report import write_report
 from experiments import scores, variants
 
 
-def evaluate(path, qualities):
+def evaluate(path, qualities, relative_name):
     with path.open("rb") as source:
-        response = app.issue(UploadFile(source, filename=path.name), "Benchmark")
+        fingerprint = hashlib.file_digest(source, "sha256").hexdigest()
+        source.seek(0)
+        original = app.read_image(UploadFile(source, filename=path.name))
+    # Relative path distinguishes duplicate files in the same evaluation database.
+    identity = hashlib.sha256((fingerprint + "/" + relative_name).encode()).digest()[:8]
+    response = app.issue_image(original, "Benchmark", identity)
+    quality_fields = dict(sha256=fingerprint, protocol="fixed-v1-x64-y64-side32",
+                          psnr_db=response.headers["X-Embedding-PSNR"], ssim_y=response.headers["X-Embedding-SSIM"])
     with Image.open(io.BytesIO(response.body)) as image:
         baseline = app.inspect_image(image)
         if baseline is None:
@@ -31,7 +39,7 @@ def evaluate(path, qualities):
                 result = app.inspect_image(variant)
                 matched = result is not None and result[0] == baseline[0]
                 metrics = scores(result[2] if matched else None, truth)
-                yield dict(scenario=name, jpeg_quality=compression, matched=matched, **metrics)
+                yield dict(scenario=name, jpeg_quality=compression, matched=matched, **quality_fields, **metrics)
 
 
 def main():
@@ -57,7 +65,9 @@ def main():
     groups = defaultdict(list)
     with tempfile.TemporaryDirectory() as work, (output / "details.csv").open("w", newline="", encoding="utf-8-sig") as details, (output / "skipped.csv").open("w", newline="", encoding="utf-8-sig") as skipped:
         app.DB = Path(work) / "benchmark.sqlite3"
-        writer = csv.DictWriter(details, fieldnames="image scenario jpeg_quality matched tp fp fn tn iou fp_brightness fp_color fp_both".split())
+        with app.connect() as db:
+            db.execute("UPDATE settings SET value=? WHERE name='key'", (hashlib.sha256(b"Waveprint evaluation v1").digest(),))
+        writer = csv.DictWriter(details, fieldnames="image sha256 protocol psnr_db ssim_y scenario jpeg_quality matched tp fp fn tn iou fp_brightness fp_color fp_both".split())
         writer.writeheader()
         errors = csv.writer(skipped)
         errors.writerow(["image", "reason"])
@@ -65,7 +75,7 @@ def main():
             name = str(path.relative_to(args.folder))
             print(f"[{index}/{len(files)}] {name}", flush=True)
             try:
-                rows = list(evaluate(path, list(dict.fromkeys(args.qualities))))
+                rows = list(evaluate(path, list(dict.fromkeys(args.qualities)), path.relative_to(args.folder).as_posix()))
             except (HTTPException, OSError) as exc:
                 errors.writerow([name, exc.detail if isinstance(exc, HTTPException) else str(exc)])
                 continue
