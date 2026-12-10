@@ -4,6 +4,7 @@ import csv
 import io
 import os
 import tempfile
+import webbrowser
 from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
@@ -12,6 +13,7 @@ from fastapi import HTTPException, UploadFile
 from PIL import Image
 
 import app
+from benchmark_report import write_report
 from experiments import scores, variants
 
 
@@ -37,6 +39,7 @@ def main():
     parser.add_argument("folder", type=Path)
     parser.add_argument("--qualities", nargs="+", type=int, default=[90, 75, 50])
     parser.add_argument("--out", type=Path, default=Path("benchmark-results"))
+    parser.add_argument("--open-report", action="store_true", help="Open the completed HTML report in your browser")
     args = parser.parse_args()
     if not args.folder.is_dir() or any(q < 1 or q > 100 for q in args.qualities):
         parser.error("Choose an existing folder and JPEG qualities from 1 to 100.")
@@ -77,7 +80,11 @@ def main():
             tp, fp, fn, tn = (sum(r[key] for r in matches) for key in ("tp", "fp", "fn", "tn"))
             writer.writerow([scenario, quality, len(rows), len(matches), len(matches)/len(rows),
                              fp if matches else None, fp/(fp+tn) if fp+tn else None, tp/(tp+fp+fn) if tp+fp+fn else None])
+    report_path = write_report(output).resolve()
     print(f"Results: {output.resolve()}")
+    print(f"HTML: {report_path}")
+    if args.open_report:
+        webbrowser.open(report_path.as_uri())
     if not groups:
         parser.exit(1, "No images evaluated. See skipped.csv.\n")
 
