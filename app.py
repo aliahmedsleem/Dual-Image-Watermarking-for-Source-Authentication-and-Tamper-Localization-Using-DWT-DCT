@@ -35,7 +35,11 @@ def read_image(file):
         with Image.open(io.BytesIO(data)) as image:
             if image.format not in {"JPEG", "PNG"} or min(image.size) < 256 or image.width * image.height > 4000000:
                 raise HTTPException(422, "Choose PNG or JPEG, minimum 256 px per side, maximum 4 megapixels.")
-            return image.convert("L")
+            if "transparency" in image.info or "A" in image.getbands():
+                return image.convert("RGBA")
+            if image.mode in {"1", "L", "I", "I;16"}:
+                return image.convert("L")
+            return image.convert("RGB")
     except (OSError, ValueError, Image.DecompressionBombError) as error:
         raise HTTPException(422, "Unreadable image.") from error
 
@@ -46,6 +50,20 @@ def png(image):
     return output.getvalue()
 
 
+def mark_image(image, identifier, key):
+    luminance = image.convert("L")
+    marked = embed(luminance, identifier, key)
+    if image.mode == "L":
+        return Image.fromarray(marked)
+    # Apply the brightness change equally to all three channels to retain hue.
+    delta = marked.astype(np.int16) - np.asarray(luminance)
+    rgb = np.asarray(image.convert("RGB"), dtype=np.int16)
+    output = Image.fromarray(np.clip(rgb + delta[..., None], 0, 255).astype(np.uint8))
+    if image.mode == "RGBA":
+        output.putalpha(image.getchannel("A"))
+    return output
+
+
 @app.post("/api/embed")
 def issue(file: UploadFile = File(), issuer: str = Form(min_length=1, max_length=100)):
     image = read_image(file)
@@ -54,8 +72,8 @@ def issue(file: UploadFile = File(), issuer: str = Form(min_length=1, max_length
     identifier = os.urandom(8)
     with connect() as db:
         key = db.execute("SELECT value FROM settings WHERE name='key'").fetchone()[0]
-        marked = Image.fromarray(embed(image, identifier, key))
-        coefficients = analyze(marked)[1]
+        marked = mark_image(image, identifier, key)
+        coefficients = analyze(marked.convert("L"))[1]
         if recover(coefficients) != identifier:
             raise HTTPException(422, "This image cannot carry a readable mark. Try another image.")
         db.execute("INSERT INTO records VALUES (?, ?, ?, ?, ?)",
@@ -66,7 +84,7 @@ def issue(file: UploadFile = File(), issuer: str = Form(min_length=1, max_length
 @app.post("/api/verify")
 def verify(file: UploadFile = File()):
     image = read_image(file)
-    coefficients = analyze(image)[1]
+    coefficients = analyze(image.convert("L"))[1]
     identifier = recover(coefficients)
     with connect() as db:
         record = db.execute("SELECT issuer,width,height,reference FROM records WHERE id=?", (identifier,)).fetchone()
