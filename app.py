@@ -1,3 +1,4 @@
+import hashlib
 import csv
 import base64
 import io
@@ -14,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from PIL import Image, ImageDraw, UnidentifiedImageError
 
 from experiments import chroma, jpeg, scores, variants
+from quality import measure
 from engine import analyze, differences, embed, features, recover
 
 ROOT = Path(__file__).resolve().parent
@@ -29,6 +31,8 @@ def connect():
         db.execute("INSERT OR IGNORE INTO settings VALUES ('key', ?)", (secrets.token_bytes(32),))
         db.execute("CREATE TABLE IF NOT EXISTS chroma_refs (id BLOB PRIMARY KEY, ref BLOB NOT NULL)")
         db.execute("CREATE TABLE IF NOT EXISTS jpeg50_refs (id BLOB PRIMARY KEY, ref BLOB NOT NULL)")
+        db.execute("CREATE TABLE IF NOT EXISTS authorities (name TEXT PRIMARY KEY, digest BLOB UNIQUE NOT NULL)")
+        db.execute("CREATE TABLE IF NOT EXISTS authorized_records (id BLOB PRIMARY KEY)")
         db.commit()
         yield db
 
@@ -71,13 +75,21 @@ def mark_image(image, identifier, key):
 
 
 @app.post("/api/embed")
-def issue(file: UploadFile = File(), issuer: str = Form(min_length=1, max_length=100)):
+def issue(file: UploadFile = File(), issuer: str = Form(min_length=1, max_length=100), issuance_key: str = Form("")):
     image = read_image(file)
     if not issuer.strip():
         raise HTTPException(422, "Enter a source identifier.")
-    identifier = os.urandom(8)
+    return issue_image(image, issuer.strip(), os.urandom(8), issuance_key)
+
+
+def issue_image(image, issuer, identifier, issuance_key=""):
     with connect() as db:
         key = db.execute("SELECT value FROM settings WHERE name='key'").fetchone()[0]
+        if issuance_key:
+            digest = hashlib.sha256(issuance_key.encode()).digest()
+            if not db.execute("SELECT 1 FROM authorities WHERE name=? AND digest=?", (issuer, digest)).fetchone():
+                raise HTTPException(403, "The key does not match this registered issuer.")
+            db.execute("INSERT INTO authorized_records VALUES (?)", (identifier,))
         marked = mark_image(image, identifier, key)
         coefficients = analyze(marked.convert("L"))[1]
         if recover(coefficients) != identifier:
@@ -88,7 +100,9 @@ def issue(file: UploadFile = File(), issuer: str = Form(min_length=1, max_length
         jpeg_reference = features(analyze(compressed.convert("L"))[1])
         db.execute("INSERT INTO jpeg50_refs VALUES (?, ?)", (identifier, jpeg_reference.tobytes()))
         db.execute("INSERT INTO chroma_refs VALUES (?, ?)", (identifier, chroma(marked).tobytes()))
-    return Response(png(marked), media_type="image/png")
+    psnr, ssim = measure(image, marked)
+    return Response(png(marked), media_type="image/png", headers={
+        "X-Embedding-PSNR": f"{psnr:.4f}", "X-Embedding-SSIM": f"{ssim:.6f}"})
 
 
 @app.post("/api/verify")
@@ -98,7 +112,9 @@ def verify(file: UploadFile = File()):
     if result is None:
         return {"matched": False}
     identifier, issuer, labels, has_color = result
-    return {"matched": True, "issuer": issuer, "flagged": int(np.count_nonzero(labels)),
+    with connect() as db:
+        authorized = bool(db.execute("SELECT 1 FROM authorized_records WHERE id=?", (identifier,)).fetchone())
+    return {"matched": True, "verified_issuer": authorized, "issuer": issuer, "flagged": int(np.count_nonzero(labels)),
             "color_checked": has_color, "overlay": encoded(annotate(image, labels))}
 
 
