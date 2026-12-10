@@ -1,0 +1,111 @@
+image,version,scenario,quality,matched,tp,fp,fn,fp_brightness,fp_color,fp_both
+china.jpg,after,Original,,True,0,0,0,0,0,0
+china.jpg,after,JPEG,90,True,0,0,0,0,0,0
+china.jpg,after,Recolor,,True,4,0,0,0,0,0
+china.jpg,after,Recolor + JPEG,90,True,4,0,0,0,0,0
+china.jpg,after,Cover,,True,4,0,0,0,0,0
+china.jpg,after,JPEG,75,True,0,0,0,0,0,0
+china.jpg,after,Recolor + JPEG,75,True,4,0,0,0,0,0
+china.jpg,after,JPEG,60,True,0,1,0,1,0,0
+china.jpg,after,Recolor + JPEG,60,True,4,1,0,1,0,0
+china.jpg,after,JPEG,50,True,0,0,0,0,0,0
+china.jpg,after,Recolor + JPEG,50,True,4,0,0,0,0,0
+china.jpg,before,Original,,True,0,0,0,0,0,0
+china.jpg,before,JPEG,90,True,0,0,0,0,0,0
+china.jpg,before,Recolor,,True,4,0,0,0,0,0
+china.jpg,before,Recolor + JPEG,90,True,4,0,0,0,0,0
+china.jpg,before,Cover,,True,4,0,0,0,0,0
+china.jpg,before,JPEG,75,True,0,0,0,0,0,0
+china.jpg,before,Recolor + JPEG,75,True,4,0,0,0,0,0
+china.jpg,before,JPEG,60,True,0,1,0,1,0,0
+china.jpg,before,Recolor + JPEG,60,True,4,1,0,1,0,0
+china.jpg,before,JPEG,50,True,0,8,0,8,0,0
+china.jpg,before,Recolor + JPEG,50,True,4,8,0,8,0,0
+flower.jpg,after,Original,,True,0,0,0,0,0,0
+flower.jpg,after,JPEG,90,True,0,0,0,0,0,0
+flower.jpg,after,Recolor,,True,4,0,0,0,0,0
+flower.jpg,after,Recolor + JPEG,90,True,4,0,0,0,0,0
+flower.jpg,after,Cover,,True,4,0,0,0,0,0
+flower.jpg,after,JPEG,75,True,0,0,0,0,0,0
+flower.jpg,after,Recolor + JPEG,75,True,4,0,0,0,0,0
+flower.jpg,after,JPEG,60,True,0,0,0,0,0,0
+flower.jpg,after,Recolor + JPEG,60,True,4,0,0,0,0,0
+flower.jpg,after,JPEG,50,True,0,0,0,0,0,0
+flower.jpg,after,Recolor + JPEG,50,True,4,0,0,0,0,0
+flower.jpg,before,Original,,True,0,0,0,0,0,0
+flower.jpg,before,JPEG,90,True,0,0,0,0,0,0
+flower.jpg,before,Recolor,,True,4,0,0,0,0,0
+flower.jpg,before,Recolor + JPEG,90,True,4,0,0,0,0,0
+flower.jpg,before,Cover,,True,4,0,0,0,0,0
+flower.jpg,before,JPEG,75,True,0,0,0,0,0,0
+flower.jpg,before,Recolor + JPEG,75,True,4,0,0,0,0,0
+flower.jpg,before,JPEG,60,True,0,0,0,0,0,0
+flower.jpg,before,Recolor + JPEG,60,True,4,0,0,0,0,0
+flower.jpg,before,JPEG,50,True,0,0,0,0,0,0
+flower.jpg,before,Recolor + JPEG,50,True,4,0,0,0,0,0
+grace_hopper.jpg,after,Original,,True,0,0,0,0,0,0
+grace_hopper.jpg,after,JPEG,90,True,0,0,0,0,0,0
+grace_hopper.jpg,after,Recolor,,True,4,0,0,0,0,0
+grace_hopper.jpg,after,Recolor + JPEG,90,True,4,0,0,0,0,0
+grace_hopper.jpg,after,Cover,,True,4,0,0,0,0,0
+grace_hopper.jpg,after,JPEG,75,True,0,0,0,0,0,0
+grace_hopper.jpg,after,Recolor + JPEG,75,True,4,0,0,0,0,0
+grace_hopper.jpg,after,JPEG,60,True,0,1,0,1,0,0
+grace_hopper.jpg,after,Recolor + JPEG,60,True,4,1,0,1,0,0
+grace_hopper.jpg,after,JPEG,50,True,0,0,0,0,0,0
+grace_hopper.jpg,after,Recolor + JPEG,50,True,4,0,0,0,0,0
+grace_hopper.jpg,before,Original,,True,0,0,0,0,0,0
+grace_hopper.jpg,before,JPEG,90,True,0,0,0,0,0,0
+grace_hopper.jpg,before,Recolor,,True,4,0,0,0,0,0
+grace_hopper.jpg,before,Recolor + JPEG,90,True,4,0,0,0,0,0
+grace_hopper.jpg,before,Cover,,True,4,0,0,0,0,0
+grace_hopper.jpg,before,JPEG,75,True,0,0,0,0,0,0
+grace_hopper.jpg,before,Recolor + JPEG,75,True,4,0,0,0,0,0
+grace_hopper.jpg,before,JPEG,60,True,0,1,0,1,0,0
+grace_hopper.jpg,before,Recolor + JPEG,60,True,4,1,0,1,0,0
+grace_hopper.jpg,before,JPEG,50,True,0,4,0,4,0,0
+grace_hopper.jpg,before,Recolor + JPEG,50,True,4,4,0,4,0,0
+logo.png,after,Original,,True,0,0,0,0,0,0
+logo.png,after,JPEG,90,True,0,0,0,0,0,0
+logo.png,after,Recolor,,True,4,0,0,0,0,0
+logo.png,after,Recolor + JPEG,90,True,4,0,0,0,0,0
+logo.png,after,Cover,,True,4,0,0,0,0,0
+logo.png,after,JPEG,75,True,0,0,0,0,0,0
+logo.png,after,Recolor + JPEG,75,True,4,0,0,0,0,0
+logo.png,after,JPEG,60,True,0,0,0,0,0,0
+logo.png,after,Recolor + JPEG,60,True,4,0,0,0,0,0
+logo.png,after,JPEG,50,True,0,0,0,0,0,0
+logo.png,after,Recolor + JPEG,50,True,4,0,0,0,0,0
+logo.png,before,Original,,True,0,0,0,0,0,0
+logo.png,before,JPEG,90,True,0,0,0,0,0,0
+logo.png,before,Recolor,,True,4,0,0,0,0,0
+logo.png,before,Recolor + JPEG,90,True,4,0,0,0,0,0
+logo.png,before,Cover,,True,4,0,0,0,0,0
+logo.png,before,JPEG,75,True,0,0,0,0,0,0
+logo.png,before,Recolor + JPEG,75,True,4,0,0,0,0,0
+logo.png,before,JPEG,60,True,0,0,0,0,0,0
+logo.png,before,Recolor + JPEG,60,True,4,0,0,0,0,0
+logo.png,before,JPEG,50,True,0,0,0,0,0,0
+logo.png,before,Recolor + JPEG,50,True,4,0,0,0,0,0
+text.png,after,Original,,True,0,0,0,0,0,0
+text.png,after,JPEG,90,True,0,0,0,0,0,0
+text.png,after,Recolor,,True,4,0,0,0,0,0
+text.png,after,Recolor + JPEG,90,True,4,0,0,0,0,0
+text.png,after,Cover,,True,4,0,0,0,0,0
+text.png,after,JPEG,75,True,0,0,0,0,0,0
+text.png,after,Recolor + JPEG,75,True,4,0,0,0,0,0
+text.png,after,JPEG,60,True,0,0,0,0,0,0
+text.png,after,Recolor + JPEG,60,True,4,0,0,0,0,0
+text.png,after,JPEG,50,True,0,0,0,0,0,0
+text.png,after,Recolor + JPEG,50,True,4,0,0,0,0,0
+text.png,before,Original,,True,0,0,0,0,0,0
+text.png,before,JPEG,90,True,0,0,0,0,0,0
+text.png,before,Recolor,,True,4,0,0,0,0,0
+text.png,before,Recolor + JPEG,90,True,4,0,0,0,0,0
+text.png,before,Cover,,True,4,0,0,0,0,0
+text.png,before,JPEG,75,True,0,0,0,0,0,0
+text.png,before,Recolor + JPEG,75,True,4,0,0,0,0,0
+text.png,before,JPEG,60,True,0,5,0,5,0,0
+text.png,before,Recolor + JPEG,60,True,4,5,0,5,0,0
+text.png,before,JPEG,50,True,0,17,0,17,0,0
+text.png,before,Recolor + JPEG,50,True,4,17,0,17,0,0
