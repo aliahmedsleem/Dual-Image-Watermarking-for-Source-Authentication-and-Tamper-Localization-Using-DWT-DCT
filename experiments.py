@@ -45,9 +45,15 @@ def variants(image, x, y, size, quality):
     yield "Cover", covered, edit_mask, None
 
 
-def scores(predicted, truth):
+def scores(labels, truth):
+    if labels is None:
+        return dict.fromkeys(("tp", "fp", "fn", "tn", "iou", "fp_brightness", "fp_color", "fp_both"))
+    predicted = labels != 0
     tp = int((predicted & truth).sum())
     fp = int((predicted & ~truth).sum())
     fn = int((~predicted & truth).sum())
-    return dict(tp=tp, fp=fp, fn=fn, tn=int((~predicted & ~truth).sum()),
+    return dict(fp_brightness=int(((labels == 1) & ~truth).sum()),
+                fp_color=int(((labels == 2) & ~truth).sum()),
+                fp_both=int(((labels == 3) & ~truth).sum()),
+                tp=tp, fp=fp, fn=fn, tn=int((~predicted & ~truth).sum()),
                 iou=tp / (tp + fp + fn) if tp + fp + fn else None)
