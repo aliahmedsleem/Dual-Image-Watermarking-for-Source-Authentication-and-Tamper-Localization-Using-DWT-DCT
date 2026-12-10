@@ -19,7 +19,7 @@ def table(headers, rows):
 
 
 def trial_set(details):
-    return Counter((r["image"], r["scenario"], r["jpeg_quality"]) for r in details)
+    return Counter((r.get("sha256"), r.get("protocol"), r["image"], r["scenario"], r["jpeg_quality"]) for r in details)
 
 
 def comparison(directory, summary, details):
@@ -50,11 +50,11 @@ def comparison(directory, summary, details):
                 rows.append([key[0], key[1] or "—", *values])
         except (OSError, KeyError, TypeError, ValueError, csv.Error):
             continue
-        caption = (f"<p>Previous run: {escape(previous.name)}. Matched by relative filenames, "
-                   "scenarios and JPEG qualities. Each run issues fresh watermarks.</p>")
+        caption = (f"<p>Previous run: {escape(previous.name)}. Matched by image fingerprints, evaluation protocol, relative filenames, "
+                   "scenarios and JPEG qualities. Evaluation uses deterministic marks.</p>")
         return caption + table(["Scenario", "Quality", "Sources before", "Sources now",
                                 "False positives before", "False positives now", "IoU before", "IoU now"], rows)
-    return "<p>No earlier run with matching filenames, scenarios and JPEG qualities was found.</p>"
+    return "<p>No earlier run with matching fingerprints, protocol, filenames, scenarios and JPEG qualities was found.</p>"
 
 
 def write_report(directory):
@@ -76,6 +76,9 @@ def write_report(directory):
                             "Recovered" if r["matched"] == "True" else "Unrecovered",
                             *(r.get(key) or "—" for key in ("tp", "fn", "fp_brightness", "fp_color", "fp_both")))
                            for r in rows))
+        psnr = escape(rows[0].get("psnr_db", "—"))
+        ssim = escape(rows[0].get("ssim_y", "—"))
+        breakdown = f"<p>Embedding quality · RGB PSNR: {psnr} dB · Luminance SSIM: {ssim}</p>" + breakdown
         sections.append(f"<details><summary>{escape(name)}</summary>{breakdown}</details>")
     skipped_section = ""
     if skipped:
@@ -84,7 +87,7 @@ def write_report(directory):
     html = f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Waveprint benchmark results</title><style>
 *{{box-sizing:border-box}}body{{margin:0;background:#f4f8f6;color:#173c34;font:16px/1.5 system-ui}}
-main{{margin:auto;max-width:1160px;padding:36px 5%}}header,details,.scroll{{background:white;border:1px solid #ccded6;border-radius:12px}}
+main{{margin:auto;max-width:1160px;padding:clamp(16px,4vw,36px) 5%;overflow-wrap:anywhere}}header,details,.scroll{{background:white;border:1px solid #ccded6;border-radius:12px}}
 header,details{{padding:16px;margin:12px 0}}h1{{margin:4px 0}}h2{{margin:28px 0 8px}}a{{color:#126454;margin-right:16px}}
 .scroll{{overflow-x:auto}}table{{border-collapse:collapse;width:100%}}td,th{{padding:9px 14px;text-align:left;border-bottom:1px solid #e1ebe6}}
 th{{background:#e2f1e9}}summary{{cursor:pointer;font-weight:650}}details[open] summary{{margin-bottom:12px}}
