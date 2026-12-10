@@ -1,0 +1,46 @@
+﻿image,scenario,jpeg_quality,matched,tp,fp,fn,tn,iou
+china.jpg,Original,,True,0,0,0,1080,
+china.jpg,JPEG,90,True,0,0,0,1080,
+china.jpg,Recolor,,True,4,0,0,1076,1.0
+china.jpg,Recolor + JPEG,90,True,4,0,0,1076,1.0
+china.jpg,Cover,,True,4,0,0,1076,1.0
+china.jpg,JPEG,75,True,0,0,0,1080,
+china.jpg,Recolor + JPEG,75,True,4,0,0,1076,1.0
+china.jpg,JPEG,50,True,0,3,0,1077,0.0
+china.jpg,Recolor + JPEG,50,True,4,3,0,1073,0.5714285714285714
+flower.jpg,Original,,True,0,0,0,1080,
+flower.jpg,JPEG,90,True,0,0,0,1080,
+flower.jpg,Recolor,,True,4,0,0,1076,1.0
+flower.jpg,Recolor + JPEG,90,True,4,0,0,1076,1.0
+flower.jpg,Cover,,True,4,0,0,1076,1.0
+flower.jpg,JPEG,75,True,0,0,0,1080,
+flower.jpg,Recolor + JPEG,75,True,4,0,0,1076,1.0
+flower.jpg,JPEG,50,True,0,1,0,1079,0.0
+flower.jpg,Recolor + JPEG,50,True,4,1,0,1075,0.8
+grace_hopper.jpg,Original,,True,0,0,0,1216,
+grace_hopper.jpg,JPEG,90,True,0,0,0,1216,
+grace_hopper.jpg,Recolor,,True,4,0,0,1212,1.0
+grace_hopper.jpg,Recolor + JPEG,90,True,4,0,0,1212,1.0
+grace_hopper.jpg,Cover,,True,4,0,0,1212,1.0
+grace_hopper.jpg,JPEG,75,True,0,0,0,1216,
+grace_hopper.jpg,Recolor + JPEG,75,True,4,0,0,1212,1.0
+grace_hopper.jpg,JPEG,50,True,0,5,0,1211,0.0
+grace_hopper.jpg,Recolor + JPEG,50,True,4,5,0,1207,0.4444444444444444
+logo.png,Original,,True,0,0,0,1024,
+logo.png,JPEG,90,True,0,0,0,1024,
+logo.png,Recolor,,True,4,0,0,1020,1.0
+logo.png,Recolor + JPEG,90,True,4,0,0,1020,1.0
+logo.png,Cover,,True,4,0,0,1020,1.0
+logo.png,JPEG,75,True,0,0,0,1024,
+logo.png,Recolor + JPEG,75,True,4,0,0,1020,1.0
+logo.png,JPEG,50,True,0,1,0,1023,0.0
+logo.png,Recolor + JPEG,50,True,4,1,0,1019,0.8
+text.png,Original,,True,0,0,0,1024,
+text.png,JPEG,90,True,0,0,0,1024,
+text.png,Recolor,,True,4,0,0,1020,1.0
+text.png,Recolor + JPEG,90,True,4,0,0,1020,1.0
+text.png,Cover,,True,4,0,0,1020,1.0
+text.png,JPEG,75,True,0,0,0,1024,
+text.png,Recolor + JPEG,75,True,4,0,0,1020,1.0
+text.png,JPEG,50,True,0,20,0,1004,0.0
+text.png,Recolor + JPEG,50,True,4,20,0,1000,0.16666666666666666
